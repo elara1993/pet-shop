@@ -1,0 +1,20 @@
+{
+  "name": "pet-shop",
+  "version": "1.0.0",
+  "description": "爪爪星球 PetPlanet - 宠物商城 Web 应用（前后端完整项目）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "pet",
+    "shop",
+    "ecommerce"
+  ],
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  }
+}

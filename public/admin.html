@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>爪爪星球 · 管理后台</title>
+<style>
+:root{
+  --bg:#f5f0ea;--card:#fff;--ink:#4a3527;--muted:#a98b74;
+  --primary:#ff8a5c;--primary2:#ffb27d;--accent:#7ec8a3;--accent2:#ffd166;
+  --danger:#ff6b6b;--line:#f3e0cd;--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:none}
+input,select,textarea{font-family:inherit}
+
+/* header */
+.top{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:14px;padding:14px 24px;flex-wrap:wrap}
+.top .logo{font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px}
+.top .logo .name{background:linear-gradient(90deg,var(--primary),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top .tab{padding:8px 18px;border-radius:999px;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer}
+.top .tab.on{background:var(--primary);color:#fff}
+.top .spacer{flex:1}
+.top a.hb{font-size:13px;color:var(--muted);text-decoration:none;font-weight:600}
+
+main{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:24px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.stat .v{font-size:28px;font-weight:800;color:var(--primary)}
+.stat .k{font-size:13px;color:var(--muted);margin-top:4px}
+
+/* panel */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:24px}
+.panel h3{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.toolbar .grow{flex:1}
+.searchbox{background:#faf6f1;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;outline:none;width:220px}
+.searchbox:focus{border-color:var(--primary)}
+.btn{background:var(--primary);color:#fff;font-weight:700;padding:9px 18px;border-radius:999px;font-size:14px}
+.btn:hover{background:var(--primary2)}
+.btn.sec{background:#fff;color:var(--primary);border:2px solid var(--line)}
+.btn.sm{padding:5px 12px;font-size:12px}
+
+/* table */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:11px 10px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:13px}
+tr:hover td{background:#faf6f1}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.on{background:#e8f5ee;color:var(--accent)}
+.pill.off{background:#f3f3f3;color:#999}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.low{color:var(--danger);font-weight:700}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* form modal */
+.overlay{position:fixed;inset:0;background:rgba(74,53,39,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+.overlay.on{display:flex}
+.mbox{background:#fff;border-radius:var(--radius);width:100%;max-width:440px;max-height:90vh;overflow-y:auto;padding:24px;position:relative}
+.mbox h3{font-size:17px;margin-bottom:16px}
+.flabel{font-size:13px;color:var(--muted);margin:12px 0 6px;font-weight:600}
+.filed{background:#faf6f1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;font-size:14px;outline:none}
+.filed:focus{border-color:var(--primary)}
+.frow{display:flex;gap:10px}
+.frow>.fld{flex:1}
+.mx{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;background:#f3f3f3;font-size:14px}
+.formbtn{width:100%;background:var(--primary);color:#fff;font-weight:800;font-size:15px;padding:12px;border-radius:999px;margin-top:18px}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;
+  padding:12px 22px;border-radius:999px;font-size:14px;z-index:100;opacity:0;transition:.3s}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+/* 图片上传 */
+.uprow{display:flex;gap:14px;align-items:flex-start}
+.upbox{width:120px;height:120px;border:2px dashed var(--line);border-radius:14px;background:#faf6f1;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;flex-shrink:0;transition:.15s;position:relative}
+.upbox:hover{border-color:var(--primary)}
+.upbox img{width:100%;height:100%;object-fit:cover;display:block}
+#upHint{font-size:12px;color:var(--muted);text-align:center;padding:6px}
+.upinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.pimg{width:44px;height:44px;border-radius:10px;object-fit:cover;display:inline-block;vertical-align:middle;background:#faf6f1}
+.pimg.ph{display:inline-flex;align-items:center;justify-content:center;font-size:20px}
+@media(max-width:640px){
+  .hide-sm{display:none}
+  .toolbar .grow{width:100%}
+  .searchbox{width:100%}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="logo">🐾 <span class="name">爪爪星球 · 管理后台</span></div>
+  <div class="tab on" onclick="switchTab('products',this)">商品管理</div>
+  <div class="tab" onclick="switchTab('orders',this)">订单管理</div>
+  <div class="tab" onclick="switchTab('users',this)">用户</div>
+  <div class="spacer"></div>
+  <button class="btn sec" id="logoutBtn" style="display:none" onclick="logout()">退出登录</button>
+  <a class="hb" href="/index.html" target="_blank">↗ 前端商城</a>
+</div>
+
+<!-- 管理员登录 -->
+<div class="overlay on" id="loginOverlay">
+  <div class="mbox" style="max-width:340px">
+    <h3 style="text-align:center;margin-bottom:6px">🔐 管理员登录</h3>
+    <div style="text-align:center;color:var(--muted);font-size:13px;margin-bottom:18px">登录后进入后台管理</div>
+    <div class="flabel">管理员账号</div>
+    <input class="filed" id="lg_user" placeholder="admin">
+    <div class="flabel">密码</div>
+    <input class="filed" id="lg_pass" type="password" placeholder="admin123" onkeydown="if(e.key==='Enter')doLogin()">
+    <button class="formbtn" onclick="doLogin()">登录</button>
+  </div>
+</div>
+
+<main id="adminMain" style="opacity:.4;pointer-events:none">
+  <!-- 统计 -->
+  <div class="stats" id="stats"></div>
+
+  <!-- 商品 -->
+  <div class="panel" id="panel-products">
+    <h3>🛍 商品管理</h3>
+    <div class="toolbar">
+      <input class="searchbox" id="q" placeholder="搜索商品名 / 标签…" oninput="loadProducts()">
+      <div class="grow"></div>
+      <select id="catFilter" onchange="loadProducts()" style="background:#faf6f1;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px">
+        <option value="">全部分类</option>
+        <option value="food">食品</option><option value="toy">玩具</option>
+        <option value="supply">用品</option><option value="medical">医疗</option><option value="other">其他</option>
+      </select>
+      <button class="btn" onclick="openForm()">＋ 新增商品</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th>商品</th><th class="hide-sm">分类</th><th>价格</th><th>库存</th><th>状态</th><th>操作</th>
+      </tr></thead>
+      <tbody id="prows"></tbody>
+    </table>
+    <div class="empty" id="pempty" style="display:none">暂无商品</div>
+  </div>
+
+  <!-- 订单 -->
+  <div class="panel" id="panel-orders" style="display:none">
+    <h3>📦 订单管理</h3>
+    <table>
+      <thead><tr>
+        <th>订单号</th><th>客户</th><th class="hide-sm">件数</th><th>金额</th><th>状态</th><th>时间</th>
+      </tr></thead>
+      <tbody id="orows"></tbody>
+    </table>
+    <div class="empty" id="oempty" style="display:none">暂无订单</div>
+  </div>
+
+  <!-- 用户 -->
+  <div class="panel" id="panel-users" style="display:none">
+    <h3>👥 注册用户</h3>
+    <table>
+      <thead><tr><th>用户名</th><th class="hide-sm">手机号</th><th>注册时间</th><th>操作</th></tr></thead>
+      <tbody id="urows"></tbody>
+    </table>
+    <div class="empty" id="uempty" style="display:none">暂无注册用户</div>
+  </div>
+</main>
+
+<!-- 商品表单 -->
+<div class="overlay" id="fOverlay">
+  <div class="mbox">
+    <button class="mx" onclick="closeForm()">✕</button>
+    <h3 id="formTitle">新增商品</h3>
+    <input type="hidden" id="f_id">
+    <div class="flabel">商品名称 *</div>
+    <input class="filed" id="f_name" placeholder="例如：全价犬粮 2kg">
+    <div class="frow">
+      <div class="fld">
+        <div class="flabel">分类 *</div>
+        <select class="filed" id="f_cat">
+          <option value="food">食品</option><option value="toy">玩具</option>
+          <option value="supply">用品</option><option value="medical">医疗</option><option value="other">其他</option>
+        </select>
+      </div>
+      <div class="fld">
+        <div class="flabel">价格 *</div>
+        <input class="filed" id="f_price" type="number" step="0.01" placeholder="0.00">
+      </div>
+    </div>
+    <div class="frow">
+      <div class="fld">
+        <div class="flabel">库存</div>
+        <input class="filed" id="f_stock" type="number" placeholder="0">
+      </div>
+      <div class="fld">
+        <div class="flabel">单位</div>
+        <input class="filed" id="f_unit" placeholder="件" value="件">
+      </div>
+    </div>
+    <div class="flabel">标签（逗号分隔，用于搜索）</div>
+    <input class="filed" id="f_tags" placeholder="例如：狗粮,成犬">
+    <div class="flabel">描述</div>
+    <textarea class="filed" id="f_desc" rows="2" placeholder="商品描述"></textarea>
+    <div class="flabel">商品图片</div>
+    <div class="uprow">
+      <div class="upbox" id="upPreview" onclick="document.getElementById('f_file').click()">
+        <span id="upHint">点击上传图片</span>
+        <img id="upImg" style="display:none">
+      </div>
+      <div class="upinfo">
+        <input type="file" id="f_file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="onFilePick(this)" style="display:none">
+        <button class="btn sec sm" onclick="document.getElementById('f_file').click()">选择图片</button>
+        <button class="btn sec sm" id="upClear" style="display:none" onclick="clearImage()">移除图片</button>
+        <div class="hint">支持 png / jpg / webp / gif，≤ 5MB</div>
+        <div class="hint">也可直接粘贴图片 URL：<input class="filed" id="f_image_url" placeholder="https://…" style="margin-top:4px" onchange="useImageUrl(this.value)"></div>
+      </div>
+    </div>
+    <input type="hidden" id="f_image" value="">
+    <button class="formbtn" onclick="saveForm()">保存</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CAT = {food:'食品', toy:'玩具', supply:'用品', medical:'医疗', other:'其他'};
+const STATUS = {pending:['待发货','#ffd166'], out:['已发货','#7ec8a3'], done:['已完成','#7ec8a3']};
+let ADMIN_TOKEN = localStorage.getItem('pet_admin_token') || '';
+function api(p,o){
+  o=o||{};
+  o.headers = Object.assign({}, o.headers, { 'Authorization': 'Bearer ' + ADMIN_TOKEN });
+  return fetch(p,o)
+    .then(r=>r.json().then(d=>({ok:r.ok||(d&&d.ok),data:d,status:r.status}))
+      .catch(()=>({ok:false,data:{msg:'服务返回异常，请确认服务已启动'},status:r.status})))
+    .catch(e=>({ok:false,data:{msg:'无法连接服务（请用 http://localhost:3001/admin.html 打开）'},status:0}))
+}
+function post(p,b){return api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})})}
+function put(p,b){return api(p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})})}
+function del(p){return api(p,{method:'DELETE'})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+// ---------- 统计 ----------
+async function loadStats(){
+  const {data}=await api('/api/admin/stats');
+  const bs=data.byStatus||{};
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="v">${data.prodCount}</div><div class="k">商品总数</div></div>
+    <div class="stat"><div class="v" style="color:${data.lowStock>0?'var(--danger)':'var(--accent)'}">${data.lowStock}</div><div class="k">低库存（≤5）</div></div>
+    <div class="stat"><div class="v">${data.orderCount}</div><div class="k">订单总数</div></div>
+    <div class="stat"><div class="v">¥${(data.revenue||0).toLocaleString()}</div><div class="k">累计销售额</div></div>
+    <div class="stat"><div class="v">${data.userCount}</div><div class="k">注册用户</div></div>`;
+}
+
+// ---------- 商品 ----------
+async function loadProducts(){
+  const q=document.getElementById('q').value.trim();
+  const cat=document.getElementById('catFilter').value;
+  let url='/api/products?';
+  if(q) url+='q='+encodeURIComponent(q)+'&';
+  if(cat) url+='category='+cat;
+  const {data}=await api(url);
+  const list=Array.isArray(data)?data:[];
+  renderProducts(list);
+}
+function renderProducts(list){
+  const tb=document.getElementById('prows');
+  document.getElementById('pempty').style.display=list.length?'none':'block';
+  tb.innerHTML=list.map(p=>{
+    const low=p.stock<=5&&p.inStock;
+    const im = p.image
+      ? `<img class="pimg" src="${esc(p.image)}" onerror="this.outerHTML='<span class=&quot;pimg ph&quot;>📦</span>'">`
+      : '<span class="pimg ph">📦</span>';
+    return `<tr>
+      <td>${im} <b>${esc(p.name)}</b><div class="hint">${esc(p.tags||'')}</div></td>
+      <td class="hide-sm">${CAT[p.category]||p.category}</td>
+      <td>¥${Number(p.price).toFixed(2)}</td>
+      <td>${low?'<span class="low">'+p.stock+' ⚠</span>':p.stock}</td>
+      <td><span class="pill ${p.inStock?'on':'off'}">${p.inStock?'在售':'下架'}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn sec sm" onclick="editProduct('${p.id}')">编辑</button>
+        <button class="btn sec sm" onclick="quickRestock('${p.id}',${p.stock})">补库存</button>
+        <button class="btn sec sm" onclick="toggleStock('${p.id}',${p.inStock})">${p.inStock?'下架':'上架'}</button>
+        <button class="btn sm" style="background:#fff5f5;color:var(--danger)" onclick="delProduct('${p.id}','${esc(p.name)}')">删除</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+async function editProduct(id){
+  const {data}=await api('/api/products/'+id);
+  openForm(data);
+}
+function quickRestock(id,cur){
+  const s=prompt('为商品补库存（当前 '+cur+'）：', String(cur));
+  if(s==null) return;
+  post('/api/products/'+id+'/manage',{action:'restock',stock:parseInt(s,10)||0})
+    .then(({ok,data})=>{ toast(ok?'库存已更新':(data.msg||'失败')); loadProducts(); loadStats(); });
+}
+function toggleStock(id,on){
+  post('/api/products/'+id+'/manage',{action:'toggle'})
+    .then(({ok})=>{ toast(on?'已下架':'已上架'); loadProducts(); });
+}
+function delProduct(id,name){
+  if(!confirm('确认删除「'+name+'」？此操作不可恢复。')) return;
+  del('/api/products/'+id).then(({ok,data})=>{ toast(ok?'已删除':(data.msg||'删除失败')); loadProducts(); loadStats(); });
+}
+
+// 表单
+function openForm(p){
+  const isEdit=!!p;
+  document.getElementById('formTitle').textContent=isEdit?'编辑商品':'新增商品';
+  document.getElementById('f_id').value=p?p.id:'';
+  document.getElementById('f_name').value=p?p.name:'';
+  document.getElementById('f_cat').value=p?(p.category||'other'):'food';
+  document.getElementById('f_price').value=p?p.price:'';
+  document.getElementById('f_stock').value=p?p.stock:'';
+  document.getElementById('f_unit').value=p&&p.unit?p.unit:'件';
+  document.getElementById('f_tags').value=p?p.tags:'';
+  document.getElementById('f_desc').value=p?p.desc:'';
+  document.getElementById('f_image').value=p?(p.image||''):'';
+  document.getElementById('f_image_url').value=(p&&p.image&&/^https?:/i.test(p.image))?p.image:'';
+  document.getElementById('f_file').value='';
+  syncImagePreview();
+  document.getElementById('fOverlay').classList.add('on');
+}
+
+// ---------- 图片上传 ----------
+function syncImagePreview(){
+  const img = document.getElementById('f_image').value;
+  const box = document.getElementById('upImg');
+  const hint = document.getElementById('upHint');
+  const clr = document.getElementById('upClear');
+  if (img){ box.src = img; box.style.display='block'; hint.style.display='none'; clr.style.display='inline-block'; }
+  else { box.src=''; box.style.display='none'; hint.style.display='block'; clr.style.display='none'; }
+}
+function onFilePick(input){
+  const file = input.files && input.files[0];
+  if(!file) return;
+  if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type)){ toast('不支持的图片类型'); return }
+  if (file.size > 5*1024*1024){ toast('图片超过 5MB，请压缩后上传'); return }
+  const rd = new FileReader();
+  rd.onload = async () => {
+    toast('正在上传…');
+    const {ok,data}=await post('/api/admin/upload',{dataUrl:rd.result});
+    if(!ok){ toast(data.msg||'上传失败'); return }
+    document.getElementById('f_image').value = data.url;
+    document.getElementById('f_image_url').value = '';
+    syncImagePreview();
+    toast('图片已上传 ✓');
+  };
+  rd.readAsDataURL(file);
+}
+function clearImage(){
+  document.getElementById('f_image').value='';
+  document.getElementById('f_image_url').value='';
+  document.getElementById('f_file').value='';
+  syncImagePreview();
+}
+function useImageUrl(v){
+  v=(v||'').trim();
+  if(!v){ return }
+  if(!/^https?:\/\//i.test(v)){ toast('请输入 http(s) 开头的图片链接'); return }
+  document.getElementById('f_image').value=v;
+  syncImagePreview();
+}
+function closeForm(){ document.getElementById('fOverlay').classList.remove('on') }
+function saveForm(){
+  const id=document.getElementById('f_id').value;
+  const b={
+    name:document.getElementById('f_name').value.trim(),
+    category:document.getElementById('f_cat').value,
+    price:document.getElementById('f_price').value,
+    stock:document.getElementById('f_stock').value,
+    unit:document.getElementById('f_unit').value.trim()||'件',
+    tags:document.getElementById('f_tags').value.trim(),
+    desc:document.getElementById('f_desc').value.trim(),
+    image:document.getElementById('f_image').value.trim()
+  };
+  if(!b.name){ toast('请填写商品名称'); return }
+  if(!b.price||isNaN(b.price)){ toast('请填写有效价格'); return }
+  const doSave = id
+    ? put('/api/products/'+id, b)
+    : post('/api/products/create', b);
+  doSave.then(({ok,data})=>{
+    if(ok){ toast(id?'已保存修改':'新增成功'); closeForm(); loadProducts(); loadStats(); }
+    else toast(data.msg||'保存失败');
+  });
+}
+
+// ---------- 订单 ----------
+async function loadOrders(){
+  const {data}=await api('/api/orders');
+  const list=Array.isArray(data)?data:[];
+  const tb=document.getElementById('orows');
+  document.getElementById('oempty').style.display=list.length?'none':'block';
+  tb.innerHTML=list.map(o=>{
+    const [label,color]=STATUS[o.status]||[o.status,'#999'];
+    const cnt=(o.items||[]).reduce((s,i)=>s+(i.qty||0),0);
+    return `<tr>
+      <td><b>${esc(o.id)}</b><div class="hint">${esc((o.items||[]).map(i=>i.name+'×'+i.qty).join('、'))}</div></td>
+      <td>${esc(o.customer_name)}<div class="hint">${esc(o.customer_phone)}</div></td>
+      <td class="hide-sm">${cnt} 件</td>
+      <td>¥${Number(o.total).toFixed(2)}</td>
+      <td><span class="dot" style="background:${color}"></span>${label}
+        <select onchange="setStatus('${o.id}',this.value)" style="margin-top:6px;background:#faf6f1;border:1px solid var(--line);border-radius:8px;font-size:12px;padding:3px">
+          <option value="pending" ${o.status=='pending'?'selected':''}>待发货</option>
+          <option value="out" ${o.status=='out'?'selected':''}>已发货</option>
+          <option value="done" ${o.status=='done'?'selected':''}>已完成</option>
+        </select>
+      </td>
+      <td class="hint">${esc(o.createdStr||'')}</td>
+    </tr>`;
+  }).join('');
+}
+function setStatus(id,st){
+  post('/api/admin/orders/'+id+'/status',{status:st}).then(({ok})=>{ toast(ok?'状态已更新':'更新失败'); loadOrders(); loadStats(); });
+}
+
+// ---------- 用户 ----------
+async function loadUsers(){
+  const {data}=await api('/api/admin/users');
+  const list=Array.isArray(data)?data:[];
+  const tb=document.getElementById('urows');
+  document.getElementById('uempty').style.display=list.length?'none':'block';
+  tb.innerHTML=list.map(u=>`
+    <tr>
+      <td><b>${esc(u.username)}</b></td>
+      <td class="hide-sm">${esc(u.phone||'-')}</td>
+      <td class="hint">${esc(u.createdStr||'')}</td>
+      <td><button class="btn sm" style="background:#fff5f5;color:var(--danger)" onclick="delUser(${u.id},'${esc(u.username)}')">删除</button></td>
+    </tr>`).join('');
+}
+function delUser(id,name){
+  if(!confirm('确认删除用户「'+name+'」？')) return;
+  del('/api/admin/users/'+id).then(({ok,data})=>{ toast(ok?'已删除':(data.msg||'删除失败')); loadUsers(); loadStats(); });
+}
+
+// ---------- 管理员登录 ----------
+function requireAuth(){
+  document.getElementById('loginOverlay').classList.add('on');
+  document.getElementById('adminMain').style.opacity='.4';
+  document.getElementById('adminMain').style.pointerEvents='none';
+  document.getElementById('logoutBtn').style.display='none';
+}
+function allowAuth(){
+  document.getElementById('loginOverlay').classList.remove('on');
+  document.getElementById('adminMain').style.opacity='1';
+  document.getElementById('adminMain').style.pointerEvents='auto';
+  document.getElementById('logoutBtn').style.display='inline-block';
+}
+async function doLogin(){
+  const u=document.getElementById('lg_user').value.trim();
+  const p=document.getElementById('lg_pass').value;
+  if(!u||!p){ toast('请输入账号和密码'); return }
+  const {ok,data}=await post('/api/admin/login',{username:u,password:p});
+  if(!ok){ toast(data.msg||'登录失败'); return }
+  ADMIN_TOKEN=data.token; localStorage.setItem('pet_admin_token',data.token);
+  allowAuth(); toast('欢迎，'+data.username+' 👋');
+  refreshAll();
+}
+function logout(){
+  post('/api/admin/logout').finally(()=>{
+    ADMIN_TOKEN=''; localStorage.removeItem('pet_admin_token');
+    requireAuth();
+  });
+}
+function refreshAll(){ loadStats(); loadProducts(); loadOrders(); loadUsers(); }
+
+// ---------- tab ----------
+function switchTab(name,el){
+  document.querySelectorAll('.top .tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  ['products','orders','users'].forEach(n=>document.getElementById('panel-'+n).style.display=(n===name?'block':'none'));
+  if(name==='products') loadProducts();
+  else if(name==='orders') loadOrders();
+  else loadUsers();
+}
+
+let toastT;
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2000);
+}
+
+// 启动检查：直接双击打开（file://）时给出明确提示
+if (location.protocol === 'file:') {
+  requireAuth();
+  setTimeout(()=>toast('⚠️ 请用 http://localhost:3001/admin.html 打开后台'), 300)
+} else if (ADMIN_TOKEN) {
+  // 校验本地 token 是否仍有效（服务重启后可能失效）
+  api('/api/admin/stats').then(({ok,status})=>{
+    if (ok) { allowAuth(); refreshAll(); }
+    else {
+      ADMIN_TOKEN=''; localStorage.removeItem('pet_admin_token');
+      requireAuth();
+      if (status===401) toast('登录已过期，请重新登录');
+    }
+  })
+} else { requireAuth(); }
+</script>
+</body>
+</html>
