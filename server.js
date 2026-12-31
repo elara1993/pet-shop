@@ -74,7 +74,8 @@ CREATE TABLE IF NOT EXISTS products (
   image TEXT DEFAULT '',
   tags TEXT DEFAULT '',
   inStock INTEGER DEFAULT 1,
-  created_at INTEGER
+  created_at INTEGER,
+  updated_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
@@ -98,13 +99,23 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 `)
 
+// ---------- 迁移：为已有数据库补充 updated_at 列并回填 ----------
+function migrateUpdatedAt() {
+  const cols = db.prepare('PRAGMA table_info(products)').all().map(c => c.name)
+  if (!cols.includes('updated_at')) {
+    db.prepare('ALTER TABLE products ADD COLUMN updated_at INTEGER').run()
+  }
+  db.prepare('UPDATE products SET updated_at=COALESCE(created_at, ?) WHERE updated_at IS NULL').run(Date.now())
+}
+migrateUpdatedAt()
+
 // ---------- 预置宠物示例商品 ----------
 function seedProductsIfEmpty() {
   const n = db.prepare('SELECT COUNT(*) c FROM products').get().c
   if (n > 0) return
   const now = Date.now()
-  const ins = db.prepare(`INSERT INTO products (id,category,name,price,unit,stock,desc,image,tags,inStock,created_at)
-    VALUES (?,?,?,?,?,?,?,?,?,1,?)`)
+  const ins = db.prepare(`INSERT INTO products (id,category,name,price,unit,stock,desc,image,tags,inStock,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,1,?,?)`)
   // 品类: 食品 food / 玩具 toy / 用品 supply / 医疗 medical
   const seed = [
     ['pf01','food','全价犬粮（成犬 2kg）',88,'袋',120,'高蛋白全价犬粮，适用于 1 岁以上成犬，均衡营养。','dog','狗粮,成犬'],
@@ -127,7 +138,7 @@ function seedProductsIfEmpty() {
     ['pm04','medical','耳部清洁喷雾',32,'瓶',88,'温和配方，日常耳道清洁，预防耳螨。','ear','耳部,清洁'],
     ['pm05','medical','宠物维生素片',55,'盒',65,'补充多种维生素，增强体质，改善毛色。','vitamin','维生素,营养']
   ]
-  for (const r of seed) ins.run(...r, now)
+  for (const r of seed) ins.run(...r, now, now)
 }
 seedProductsIfEmpty()
 
@@ -143,7 +154,7 @@ app.get('/api/products', (req, res) => {
     args.push('%' + q + '%', '%' + q + '%', '%' + q + '%')
   }
   if (inStock === '1') sql += ' AND inStock=1'
-  sql += ' ORDER BY created_at ASC'
+  sql += ' ORDER BY updated_at DESC, created_at DESC, rowid DESC'
   const rows = db.prepare(sql).all(...args)
   res.json(rows.map(r => ({ ...r, inStock: !!r.inStock })))
 })
@@ -162,12 +173,12 @@ app.post('/api/products/seed', (req, res) => {
   if (!list) return res.status(400).json({ ok: false, msg: '请传入商品数组（或 {items:[]}）' })
   const now = Date.now()
   const up = db.prepare(`
-    INSERT INTO products (id,category,name,price,unit,stock,desc,image,tags,inStock,created_at)
-    VALUES (?,?,?,?,?,?,?,?,?,1,?)
+    INSERT INTO products (id,category,name,price,unit,stock,desc,image,tags,inStock,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,1,?,?)
     ON CONFLICT(id) DO UPDATE SET
       category=excluded.category, name=excluded.name, price=excluded.price,
       unit=excluded.unit, stock=excluded.stock, desc=excluded.desc,
-      image=excluded.image, tags=excluded.tags, created_at=excluded.created_at
+      image=excluded.image, tags=excluded.tags, updated_at=excluded.updated_at
   `)
   const run = db.transaction((rows) => {
     let added = 0
@@ -184,6 +195,7 @@ app.post('/api/products/seed', (req, res) => {
         raw.desc || '',
         raw.image || '',
         raw.tags || '',
+        now,
         now
       )
       added++
@@ -205,10 +217,10 @@ app.post('/api/products/create', adminAuth, (req, res) => {
   const b = req.body || {}
   if (!b.name || b.price == null || isNaN(b.price)) return res.status(400).json({ ok: false, msg: '名称与价格必填' })
   const id = 'pc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
-  db.prepare(`INSERT INTO products (id,category,name,price,unit,stock,desc,image,tags,inStock,created_at)
-    VALUES (?,?,?,?,?,?,?,?,?,1,?)`).run(
+  db.prepare(`INSERT INTO products (id,category,name,price,unit,stock,desc,image,tags,inStock,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,1,?,?)`).run(
     id, b.category || 'other', b.name, parseFloat(b.price), b.unit || '件',
-    Math.max(0, parseInt(b.stock, 10) || 0), b.desc || '', b.image || '', b.tags || '', Date.now()
+    Math.max(0, parseInt(b.stock, 10) || 0), b.desc || '', b.image || '', b.tags || '', Date.now(), Date.now()
   )
   res.json({ ok: true, id })
 })
@@ -218,7 +230,7 @@ app.put('/api/products/:id', adminAuth, (req, res) => {
   const p = db.prepare('SELECT * FROM products WHERE id=?').get(req.params.id)
   if (!p) return res.status(404).json({ ok: false, msg: '商品不存在' })
   const b = req.body || {}
-  const upd = db.prepare(`UPDATE products SET category=?,name=?,price=?,unit=?,stock=?,desc=?,image=?,tags=?,inStock=? WHERE id=?`)
+  const upd = db.prepare(`UPDATE products SET category=?,name=?,price=?,unit=?,stock=?,desc=?,image=?,tags=?,inStock=?,updated_at=? WHERE id=?`)
   upd.run(
     b.category ?? p.category,
     b.name ?? p.name,
@@ -229,6 +241,7 @@ app.put('/api/products/:id', adminAuth, (req, res) => {
     b.image != null ? b.image : p.image,
     b.tags != null ? b.tags : p.tags,
     b.inStock != null ? (b.inStock ? 1 : 0) : p.inStock,
+    Date.now(),
     req.params.id
   )
   res.json({ ok: true })
@@ -248,9 +261,9 @@ app.post('/api/products/:id/manage', adminAuth, (req, res) => {
   if (b.action === 'restock') {
     const stock = Math.max(0, parseInt(b.stock, 10))
     if (isNaN(stock)) return res.status(400).json({ ok: false, msg: '库存需为数字' })
-    db.prepare('UPDATE products SET stock=?, inStock=1 WHERE id=?').run(stock, req.params.id)
+    db.prepare('UPDATE products SET stock=?, inStock=1, updated_at=? WHERE id=?').run(stock, Date.now(), req.params.id)
   } else if (b.action === 'toggle') {
-    db.prepare('UPDATE products SET inStock=? WHERE id=?').run(p.inStock ? 0 : 1, req.params.id)
+    db.prepare('UPDATE products SET inStock=?, updated_at=? WHERE id=?').run(p.inStock ? 0 : 1, Date.now(), req.params.id)
   } else {
     return res.status(400).json({ ok: false, msg: '未知操作' })
   }
